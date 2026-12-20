@@ -1,0 +1,49 @@
+{
+  "name": "VidiDown — Meta Ad Library Creative to Permanent Swipe Vault",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "meta-ad-swipe" },
+      "id": "webhook-ad",
+      "name": "Meta Ad URL Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vididown.com/api/v1/extract",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.body.url, include_transcript: true, include_teardown: true }) }}"
+      },
+      "id": "extract-ad",
+      "name": "Dissect Meta Ad",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vididown.com/api/v1/vault",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ job_id: $json.job_id, tags: 'meta-ads' }) }}"
+      },
+      "id": "save-vault",
+      "name": "Archive to Swipe Vault",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300]
+    }
+  ],
+  "connections": {
+    "Meta Ad URL Webhook": { "main": [[{ "node": "Dissect Meta Ad", "type": "main", "index": 0 }]] },
+    "Dissect Meta Ad": { "main": [[{ "node": "Archive to Swipe Vault", "type": "main", "index": 0 }]] }
+  }
+}

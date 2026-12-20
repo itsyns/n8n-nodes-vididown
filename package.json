@@ -1,0 +1,51 @@
+{
+  "name": "n8n-nodes-vididown",
+  "version": "1.1.0",
+  "description": "n8n community node for VidiDown AI Studio: transcripts (incl. Darija & Arabizi), Video-to-Notes (Chapters & Flashcards), OCR, FFmpeg edit telemetry, Meta Ad teardowns, async webhooks, and direct media URLs.",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "vididown",
+    "instagram",
+    "tiktok",
+    "facebook",
+    "meta-ad-library",
+    "transcript",
+    "darija",
+    "arabizi",
+    "video-to-notes",
+    "video-teardown"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/itsyns/n8n-nodes-vididown.git"
+  },
+  "license": "MIT",
+  "homepage": "https://vididown.com/api-docs",
+  "author": {
+    "name": "Younes Nadif",
+    "email": "hello@younesnadif.com"
+  },
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "lint": "tsc --noEmit"
+  },
+  "files": [
+    "dist",
+    "workflows"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/VidiDownApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/VidiDown/VidiDown.node.js"
+    ]
+  },
+  "devDependencies": {
+    "n8n-workflow": "^1.80.0",
+    "typescript": "^5.6.0"
+  }
+}

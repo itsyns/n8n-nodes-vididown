@@ -1,0 +1,32 @@
+{
+  "name": "VidiDown — Competitor Video Teardown & OCR Brief",
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "vididown-teardown" },
+      "id": "webhook-in",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vididown.com/api/v1/extract",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.body.url, include_transcript: true, include_teardown: true }) }}"
+      },
+      "id": "vididown-teardown",
+      "name": "VidiDown Teardown & OCR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [520, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [[{ "node": "VidiDown Teardown & OCR", "type": "main", "index": 0 }]] }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "VidiDown — Instagram & TikTok Transcripts to Google Sheets",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "url-1",
+              "name": "video_url",
+              "value": "https://www.instagram.com/reel/EXAMPLE/",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "set-url",
+      "name": "Set Video URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://vididown.com/api/v1/extract",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.video_url, include_transcript: true, include_teardown: false }) }}"
+      },
+      "id": "vididown-extract",
+      "name": "VidiDown Extract Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [700, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Set Video URL", "type": "main", "index": 0 }]] },
+    "Set Video URL": { "main": [[{ "node": "VidiDown Extract Transcript", "type": "main", "index": 0 }]] }
+  }
+}
