@@ -8,6 +8,7 @@ import type {
 export class VidiDownApi implements ICredentialType {
   name = 'vidiDownApi';
   displayName = 'VidiDown API';
+  icon = { light: 'file:../nodes/VidiDown/vididown.svg', dark: 'file:../nodes/VidiDown/vididown.dark.svg' } as const;
   documentationUrl = 'https://vididown.com/api-docs';
 
   properties: INodeProperties[] = [

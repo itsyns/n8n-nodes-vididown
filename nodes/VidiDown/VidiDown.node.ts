@@ -1,25 +1,32 @@
 import type {
+  IDataObject,
   IExecuteFunctions,
+  IHttpRequestOptions,
   INodeExecutionData,
   INodeType,
   INodeTypeDescription,
+  JsonObject,
 } from 'n8n-workflow';
+import { NodeApiError, NodeConnectionTypes } from 'n8n-workflow';
+
+const EXTRACT_OPERATIONS = ['transcript', 'notes', 'teardown'];
 
 export class VidiDown implements INodeType {
   description: INodeTypeDescription = {
-    displayName: 'VidiDown AI Studio',
+    displayName: 'VidiDown',
     name: 'vidiDown',
-    icon: 'file:vididown.svg',
+    icon: { light: 'file:vididown.svg', dark: 'file:vididown.dark.svg' },
     group: ['transform'],
     version: 1,
     subtitle: '={{$parameter["operation"]}}',
     description:
-      'Extract transcripts (incl. Moroccan Darija & Arabizi), Video-to-Notes (Chapters & Flashcards), on-screen text OCR, FFmpeg edit telemetry, AI Video Teardowns, and Swipe Vault archives from public social links or direct HTTPS media URLs.',
+      'Get transcripts, structured notes, on-screen text and video teardowns from public Instagram, TikTok, Facebook, X and YouTube links',
     defaults: {
       name: 'VidiDown',
     },
-    inputs: ['main'],
-    outputs: ['main'],
+    usableAsTool: true,
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
         name: 'vidiDownApi',
@@ -34,121 +41,149 @@ export class VidiDown implements INodeType {
         noDataExpression: true,
         options: [
           {
+            name: 'Extract Notes',
+            value: 'notes',
+            action: 'Extract notes from a video',
+            description: 'Get Markdown notes with timestamped chapters, flashcards and the on-screen text',
+          },
+          {
             name: 'Extract Transcript',
             value: 'transcript',
-            description: 'Extract clean TXT/SRT/Short-SRT/VTT/CSV transcript plus post metadata from a social link or direct HTTPS .mp4/.mp3/.wav URL',
-          },
-          {
-            name: 'Extract Notes (Chapters & Flashcards)',
-            value: 'notes',
-            description: 'Turn any Reel, TikTok, YouTube video (captions), carousel, or direct media URL into Notion/Obsidian Markdown notes with timestamped chapters and flashcards',
-          },
-          {
-            name: 'Video Teardown & OCR',
-            value: 'teardown',
-            description: 'Full multimodal teardown, on-screen text OCR, FFmpeg cut/loudness telemetry, and Markdown brief (non-YouTube)',
-          },
-          {
-            name: 'Save Job to Swipe Vault (Optional)',
-            value: 'saveVault',
-            description: 'Archive a prepared job permanently with a shareable brief link (when Swipe Vault is enabled on the server)',
+            action: 'Extract a transcript from a video',
+            description: 'Get the spoken words as plain text and timed subtitles, plus the post details',
           },
           {
             name: 'Get Usage',
             value: 'usage',
-            description: 'Check active plan tier and remaining credits',
+            action: 'Get plan and credit usage',
+            description: 'Check the active plan and the credits left',
+          },
+          {
+            name: 'Save to Swipe Vault',
+            value: 'saveVault',
+            action: 'Save a video to the swipe vault',
+            description: 'Keep a video that an earlier step prepared and get a share link',
+          },
+          {
+            name: 'Tear Down Video',
+            value: 'teardown',
+            action: 'Tear down a video',
+            description: 'Get the hook, shots, on-screen text, pacing data and a Markdown brief. YouTube is not supported.',
           },
         ],
         default: 'transcript',
       },
       {
-        displayName: 'Video or Direct Media URL',
+        displayName: 'Video URL',
         name: 'url',
         type: 'string',
         default: '',
-        placeholder: 'https://www.instagram.com/reel/..., https://www.facebook.com/ads/library/?id=..., or https://cdn.example.com/clip.mp3',
-        displayOptions: {
-          show: {
-            operation: ['transcript', 'notes', 'teardown'],
-          },
-        },
         required: true,
-      },
-      {
-        displayName: 'Language Hint (Optional)',
-        name: 'language',
-        type: 'string',
-        default: '',
-        placeholder: 'en, fr, ar-MA, ar-MA-latn, ar-DZ, ar-TN, ar-EG, ar-AE, ar-LB, ar-MSA',
+        placeholder: 'e.g. https://www.instagram.com/reel/...',
+        description:
+          'Public Instagram, TikTok, Facebook, Meta Ad Library, X or YouTube link, or a direct HTTPS link to a media file such as .mp4 or .mp3',
         displayOptions: {
           show: {
-            operation: ['transcript', 'notes'],
+            operation: EXTRACT_OPERATIONS,
           },
         },
       },
       {
-        displayName: 'Arabic Script Mode (Optional)',
-        name: 'script',
-        type: 'options',
-        options: [
-          { name: 'Default / Auto', value: '' },
-          { name: 'Arabic Script', value: 'arabic' },
-          { name: 'Arabizi (Latin)', value: 'arabizi' },
-        ],
-        default: '',
-        displayOptions: {
-          show: {
-            operation: ['transcript', 'notes'],
-          },
-        },
-      },
-      {
-        displayName: 'Notes Focus (Optional)',
-        name: 'focus',
-        type: 'string',
-        default: '',
-        placeholder: 'recipe + shopping list, study notes, action steps...',
-        displayOptions: {
-          show: {
-            operation: ['notes'],
-          },
-        },
-      },
-      {
-        displayName: 'Async Webhook URL (Optional)',
-        name: 'webhookUrl',
-        type: 'string',
-        default: '',
-        placeholder: 'https://your-app.com/webhook (returns 202 and POSTs HMAC-signed result)',
-        displayOptions: {
-          show: {
-            operation: ['transcript', 'notes', 'teardown'],
-          },
-        },
-      },
-      {
-        displayName: 'Prepared Job ID',
+        displayName: 'Job ID',
         name: 'jobId',
         type: 'string',
         default: '',
+        required: true,
+        placeholder: 'e.g. {{ $json.job_id }}',
+        description: 'The job_id an extract operation returned. It works for 30 minutes after the extraction ends.',
         displayOptions: {
           show: {
             operation: ['saveVault'],
           },
         },
-        required: true,
       },
       {
-        displayName: 'Tags (Optional)',
-        name: 'tags',
-        type: 'string',
-        default: '',
-        placeholder: 'meta-ads, competitor, q4',
+        displayName: 'Additional Fields',
+        name: 'additionalFields',
+        type: 'collection',
+        placeholder: 'Add Field',
+        default: {},
+        displayOptions: {
+          show: {
+            operation: EXTRACT_OPERATIONS,
+          },
+        },
+        options: [
+          {
+            displayName: 'Arabic Script',
+            name: 'script',
+            type: 'options',
+            options: [
+              { name: 'Arabic Letters', value: 'arabic' },
+              { name: 'Arabizi (Latin Letters)', value: 'arabizi' },
+            ],
+            default: 'arabic',
+            description: 'How to write Arabic speech in the transcript',
+            displayOptions: {
+              show: {
+                '/operation': ['transcript'],
+              },
+            },
+          },
+          {
+            displayName: 'Language',
+            name: 'language',
+            type: 'string',
+            default: '',
+            placeholder: 'e.g. en, fr or ar-MA',
+            description:
+              'Language spoken in the video. Leave it out to detect it. Arabic dialects: ar-MA, ar-DZ, ar-TN, ar-EG, ar-AE, ar-LB, ar-MSA.',
+          },
+          {
+            displayName: 'Notes Focus',
+            name: 'focus',
+            type: 'string',
+            default: '',
+            placeholder: 'e.g. recipe and shopping list',
+            description: 'What the notes should concentrate on, up to 160 characters',
+            displayOptions: {
+              show: {
+                '/operation': ['notes'],
+              },
+            },
+          },
+          {
+            displayName: 'Webhook URL',
+            name: 'webhookUrl',
+            type: 'string',
+            default: '',
+            placeholder: 'e.g. https://n8n.example.com/webhook/vididown',
+            description:
+              'Public HTTPS address to send the result to. The node then returns at once with status "accepted", and the signed result arrives at this address.',
+          },
+        ],
+      },
+      {
+        displayName: 'Additional Fields',
+        name: 'vaultFields',
+        type: 'collection',
+        placeholder: 'Add Field',
+        default: {},
         displayOptions: {
           show: {
             operation: ['saveVault'],
           },
         },
+        options: [
+          {
+            displayName: 'Tags',
+            name: 'tags',
+            type: 'string',
+            default: '',
+            placeholder: 'e.g. meta-ads, competitor',
+            description: 'Comma-separated tags for the saved video',
+          },
+        ],
       },
     ],
   };
@@ -156,66 +191,59 @@ export class VidiDown implements INodeType {
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const items = this.getInputData();
     const returnData: INodeExecutionData[] = [];
-    const creds = await this.getCredentials('vidiDownApi');
-    const baseUrl = String(creds.baseUrl || 'https://vididown.com').replace(/\/+$/, '');
+    const credentials = await this.getCredentials('vidiDownApi');
+    const baseUrl = String(credentials.baseUrl || 'https://vididown.com').replace(/\/+$/, '');
 
     for (let i = 0; i < items.length; i++) {
       try {
         const operation = this.getNodeParameter('operation', i) as string;
-        let response: unknown;
+        const options: IHttpRequestOptions = { method: 'GET', url: `${baseUrl}/api/v1/usage`, json: true };
 
-        if (operation === 'transcript' || operation === 'notes' || operation === 'teardown') {
-          const url = this.getNodeParameter('url', i) as string;
-          const webhookUrl = this.getNodeParameter('webhookUrl', i, '') as string;
-          const language = operation !== 'teardown' ? (this.getNodeParameter('language', i, '') as string) : '';
-          const script = operation !== 'teardown' ? (this.getNodeParameter('script', i, '') as string) : '';
-          const focus = operation === 'notes' ? (this.getNodeParameter('focus', i, '') as string) : '';
-          response = await this.helpers.httpRequestWithAuthentication.call(this, 'vidiDownApi', {
-            method: 'POST',
-            url: `${baseUrl}/api/v1/extract`,
-            body: {
-              url,
-              include_transcript: true,
-              include_notes: operation === 'notes',
-              include_ocr: operation === 'notes' || operation === 'teardown',
-              include_teardown: operation === 'teardown',
-              ...(language ? { language } : {}),
-              ...(script ? { script } : {}),
-              ...(focus ? { focus } : {}),
-              ...(webhookUrl ? { webhook_url: webhookUrl } : {}),
-            },
-            json: true,
-          });
+        if (EXTRACT_OPERATIONS.includes(operation)) {
+          const fields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
+          const body: IDataObject = {
+            url: this.getNodeParameter('url', i) as string,
+            // Notes and teardowns read the speech and the on-screen text themselves, within their own price.
+            // Asking for those again here would be charged separately.
+            include_transcript: operation === 'transcript',
+            include_notes: operation === 'notes',
+            include_teardown: operation === 'teardown',
+          };
+          if (fields.language) body.language = fields.language;
+          if (fields.script && operation === 'transcript') body.script = fields.script;
+          if (fields.focus && operation === 'notes') body.notes_focus = fields.focus;
+          if (fields.webhookUrl) body.webhook_url = fields.webhookUrl;
+          options.method = 'POST';
+          options.url = `${baseUrl}/api/v1/extract`;
+          options.body = body;
+          // A long video can take minutes; the server answers when the work is done.
+          options.timeout = 300000;
         } else if (operation === 'saveVault') {
-          const jobId = this.getNodeParameter('jobId', i) as string;
-          const tags = this.getNodeParameter('tags', i, '') as string;
-          response = await this.helpers.httpRequestWithAuthentication.call(this, 'vidiDownApi', {
-            method: 'POST',
-            url: `${baseUrl}/api/v1/vault`,
-            body: { job_id: jobId, tags },
-            json: true,
-          });
-        } else {
-          response = await this.helpers.httpRequestWithAuthentication.call(this, 'vidiDownApi', {
-            method: 'GET',
-            url: `${baseUrl}/api/v1/usage`,
-            json: true,
-          });
+          const fields = this.getNodeParameter('vaultFields', i, {}) as IDataObject;
+          options.method = 'POST';
+          options.url = `${baseUrl}/api/v1/vault`;
+          options.body = {
+            job_id: this.getNodeParameter('jobId', i) as string,
+            tags: (fields.tags as string) || '',
+          };
         }
 
-        returnData.push({
-          json: (response ?? {}) as Record<string, any>,
-          pairedItem: { item: i },
-        });
+        const response = (await this.helpers.httpRequestWithAuthentication.call(
+          this,
+          'vidiDownApi',
+          options,
+        )) as IDataObject;
+        returnData.push({ json: response ?? {}, pairedItem: { item: i } });
       } catch (error) {
+        const apiError = new NodeApiError(this.getNode(), error as JsonObject, { itemIndex: i });
         if (this.continueOnFail()) {
           returnData.push({
-            json: { error: (error as Error).message },
+            json: { error: apiError.description || apiError.message },
             pairedItem: { item: i },
           });
           continue;
         }
-        throw error;
+        throw apiError;
       }
     }
 

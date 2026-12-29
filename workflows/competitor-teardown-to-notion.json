@@ -1,32 +1,126 @@
 {
-  "name": "VidiDown — Competitor Video Teardown & OCR Brief",
+  "name": "Break down competitor videos and save the briefs to Notion with VidiDown",
   "nodes": [
     {
-      "parameters": { "httpMethod": "POST", "path": "vididown-teardown" },
-      "id": "webhook-in",
-      "name": "Webhook Trigger",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [240, 300]
+      "parameters": {
+        "content": "## Video teardown to Notion\n\n### How it works\nSend a public video link to the webhook. VidiDown watches the video and returns its hook, shots, on-screen text, pacing and loudness, with a brief written in Markdown. The brief becomes a new page in your Notion database, with the source link at the top. Use it to keep notes on competitor Reels, TikToks and Meta ads.\n\n### Setup\n1. Install the community node `n8n-nodes-vididown` (tested with version 1.2.0).\n2. Add your VidiDown API key as a credential. It needs a paid plan or the $5 Starter Pack.\n3. Connect Notion and pick a database in **Save brief to Notion**.\n4. Activate the workflow and POST `{\"url\": \"https://...\"}` to the webhook.\n\n### Customization\nChange the Notion node to write to a page, a doc or a chat message instead. The page holds the first 10,000 characters of the brief. YouTube links are not supported for teardowns.",
+        "height": 560,
+        "width": 480
+      },
+      "id": "n0",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -540,
+        60
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://vididown.com/api/v1/extract",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.body.url, include_transcript: true, include_teardown: true }) }}"
+        "httpMethod": "POST",
+        "path": "vididown-teardown",
+        "options": {}
       },
-      "id": "vididown-teardown",
-      "name": "VidiDown Teardown & OCR",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [520, 300]
+      "id": "hook",
+      "name": "Receive video link",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "teardown",
+        "url": "={{ $json.body.url }}",
+        "additionalFields": {}
+      },
+      "id": "teardown",
+      "name": "Tear down video",
+      "type": "n8n-nodes-vididown.vidiDown",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "title": "={{ $json.title || 'Video teardown' }}",
+        "blockUi": {
+          "blockValues": [
+            {
+              "type": "paragraph",
+              "textContent": "=Source: {{ $json.url }}"
+            },
+            {
+              "type": "paragraph",
+              "textContent": "={{ ($json.markdown_brief || '').slice(0, 2000) }}"
+            },
+            {
+              "type": "paragraph",
+              "textContent": "={{ ($json.markdown_brief || '').slice(2000, 4000) }}"
+            },
+            {
+              "type": "paragraph",
+              "textContent": "={{ ($json.markdown_brief || '').slice(4000, 6000) }}"
+            },
+            {
+              "type": "paragraph",
+              "textContent": "={{ ($json.markdown_brief || '').slice(6000, 8000) }}"
+            },
+            {
+              "type": "paragraph",
+              "textContent": "={{ ($json.markdown_brief || '').slice(8000, 10000) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion",
+      "name": "Save brief to Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        300
+      ]
     }
   ],
   "connections": {
-    "Webhook Trigger": { "main": [[{ "node": "VidiDown Teardown & OCR", "type": "main", "index": 0 }]] }
+    "Receive video link": {
+      "main": [
+        [
+          {
+            "node": "Tear down video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tear down video": {
+      "main": [
+        [
+          {
+            "node": "Save brief to Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
   }
 }
