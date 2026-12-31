@@ -1,0 +1,15 @@
+{
+  "node": "n8n-nodes-vididown.vidiDown",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Marketing & Content", "Productivity"],
+  "alias": ["Transcript", "Transcribe", "Subtitles", "Instagram", "Reels", "TikTok", "Facebook", "YouTube", "Meta Ad Library", "OCR"],
+  "resources": {
+    "credentialDocumentation": [
+      { "url": "https://github.com/itsyns/n8n-nodes-vididown#credentials" }
+    ],
+    "primaryDocumentation": [
+      { "url": "https://github.com/itsyns/n8n-nodes-vididown#readme" }
+    ]
+  }
+}

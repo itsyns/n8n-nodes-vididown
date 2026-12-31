@@ -1,49 +1,94 @@
 {
-  "name": "VidiDown — Meta Ad Library Creative to Permanent Swipe Vault",
+  "name": "Analyze Meta Ad Library videos and keep them in a swipe vault with VidiDown",
   "nodes": [
     {
-      "parameters": { "httpMethod": "POST", "path": "meta-ad-swipe" },
-      "id": "webhook-ad",
-      "name": "Meta Ad URL Webhook",
+      "parameters": {
+        "content": "## Meta ad to swipe vault\n\n### How it works\nSend a Meta Ad Library link to the webhook. VidiDown breaks down the ad: hook, shots, on-screen text and pacing. It then keeps the video in your Swipe Vault, so you still have it after the ad stops running. The last node returns `item.share_url`, a page with the brief that you can send to a client.\n\n### Setup\n1. Install the community node `n8n-nodes-vididown` (tested with version 1.2.0).\n2. Add your VidiDown API key as a credential. It needs a paid plan or the $5 Starter Pack.\n3. Activate the workflow and POST `{\"url\": \"https://www.facebook.com/ads/library/?id=...\"}` to the webhook.\n\n### Customization\nChange the tags in **Save to Swipe Vault**, or add a Slack or email node after it to send the share link.",
+        "height": 520,
+        "width": 480
+      },
+      "id": "n0",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -540,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meta-ad-swipe",
+        "options": {}
+      },
+      "id": "hook",
+      "name": "Receive ad link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
+      "position": [
+        0,
+        300
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://vididown.com/api/v1/extract",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.body.url, include_transcript: true, include_teardown: true }) }}"
+        "operation": "teardown",
+        "url": "={{ $json.body.url }}",
+        "additionalFields": {}
       },
-      "id": "extract-ad",
-      "name": "Dissect Meta Ad",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [500, 300]
+      "id": "teardown",
+      "name": "Tear down ad",
+      "type": "n8n-nodes-vididown.vidiDown",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://vididown.com/api/v1/vault",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ job_id: $json.job_id, tags: 'meta-ads' }) }}"
+        "operation": "saveVault",
+        "jobId": "={{ $json.job_id }}",
+        "vaultFields": {
+          "tags": "meta-ads"
+        }
       },
-      "id": "save-vault",
-      "name": "Archive to Swipe Vault",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [760, 300]
+      "id": "vault",
+      "name": "Save to Swipe Vault",
+      "type": "n8n-nodes-vididown.vidiDown",
+      "typeVersion": 1,
+      "position": [
+        480,
+        300
+      ]
     }
   ],
   "connections": {
-    "Meta Ad URL Webhook": { "main": [[{ "node": "Dissect Meta Ad", "type": "main", "index": 0 }]] },
-    "Dissect Meta Ad": { "main": [[{ "node": "Archive to Swipe Vault", "type": "main", "index": 0 }]] }
+    "Receive ad link": {
+      "main": [
+        [
+          {
+            "node": "Tear down ad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tear down ad": {
+      "main": [
+        [
+          {
+            "node": "Save to Swipe Vault",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
   }
 }

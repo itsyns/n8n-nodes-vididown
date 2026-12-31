@@ -1,0 +1,35 @@
+# Publishes this package to npm with a provenance statement, which n8n requires for verified community nodes.
+#
+# One-time setup on npmjs.com (no token is stored here): package settings, Trusted publishing, GitHub Actions,
+# with owner itsyns, repository n8n-nodes-vididown, workflow publish.yml and "npm publish" allowed. Or:
+#   npm trust github n8n-nodes-vididown --file publish.yml --repo itsyns/n8n-nodes-vididown --allow-publish
+#
+# Release: set the version in package.json and CHANGELOG.md, then push the tag v<version>.
+name: Publish to npm
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: The tag matches the version in package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@11
+      # No install scripts: the linter's dependencies include a native module that this build never uses.
+      - run: npm ci --ignore-scripts
+      # Lints, builds and publishes with provenance (n8n-node release does all three in CI).
+      - run: npm run release

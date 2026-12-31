@@ -1,52 +1,300 @@
 {
-  "name": "VidiDown — Instagram & TikTok Transcripts to Google Sheets",
+  "name": "Transcribe Instagram Reels and TikToks from Google Sheets with VidiDown",
   "nodes": [
     {
+      "parameters": {
+        "content": "## Transcribe a sheet of video links\n\n### How it works\nKeep a list of public video links in a Google Sheet and fill in the transcripts next to them. When you run the workflow, it reads every row and keeps the rows that have a link and no transcript yet. VidiDown then reads the speech in each Instagram, TikTok, Facebook, X or YouTube video. The title, the uploader and the transcript go back to the same row. If a link is private, removed or has no speech, the reason goes in the `error` column and the run continues.\n\n### Setup\n1. Install the community node `n8n-nodes-vididown` (tested with version 1.2.0).\n2. Make a sheet with these headers: `url`, `title`, `uploader`, `transcript`, `error`.\n3. Put one link per row under `url`.\n4. Pick that document in both Google Sheets nodes. They use the tab named `Sheet1`.\n5. Add your VidiDown API key as a credential. It needs a paid plan or the $5 Starter Pack.\n\n### Customization\nReplace the manual trigger with a schedule to fill new rows every day, or set **Language** in the VidiDown node for Arabic dialects.",
+        "height": 640,
+        "width": 480
+      },
+      "id": "n0",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Read the list\nKeeps the rows that still need a transcript.",
+        "height": 320,
+        "width": 420,
+        "color": 7
+      },
+      "id": "n1",
+      "name": "Read the list",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Transcribe\nGets the speech and shapes one row per link.",
+        "height": 320,
+        "width": 420,
+        "color": 7
+      },
+      "id": "n2",
+      "name": "Transcribe",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Save\nUpdates the row with the same link.",
+        "height": 320,
+        "width": 220,
+        "color": 7
+      },
+      "id": "n3",
+      "name": "Save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        160
+      ]
+    },
+    {
       "parameters": {},
-      "id": "manual-trigger",
-      "name": "Manual Trigger",
+      "id": "start",
+      "name": "Start",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [240, 300]
+      "position": [
+        0,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "options": {}
+      },
+      "id": "read",
+      "name": "Read links",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "has-url",
+              "leftValue": "={{ $json.url }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "no-text",
+              "leftValue": "={{ $json.transcript }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "todo",
+      "name": "Only new links",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "transcript",
+        "url": "={{ $json.url }}",
+        "additionalFields": {}
+      },
+      "id": "extract",
+      "name": "Get transcript",
+      "type": "n8n-nodes-vididown.vidiDown",
+      "typeVersion": 1,
+      "position": [
+        660,
+        300
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "assignments": {
           "assignments": [
             {
-              "id": "url-1",
-              "name": "video_url",
-              "value": "https://www.instagram.com/reel/EXAMPLE/",
+              "id": "url",
+              "name": "url",
+              "value": "={{ $('Only new links').item.json.url }}",
+              "type": "string"
+            },
+            {
+              "id": "title",
+              "name": "title",
+              "value": "={{ $json.title || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "uploader",
+              "name": "uploader",
+              "value": "={{ $json.post_meta?.uploader || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "transcript",
+              "name": "transcript",
+              "value": "={{ $json.transcript?.txt || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "error",
+              "name": "error",
+              "value": "={{ $json.error || '' }}",
               "type": "string"
             }
           ]
-        }
+        },
+        "options": {}
       },
-      "id": "set-url",
-      "name": "Set Video URL",
+      "id": "row",
+      "name": "Build the row",
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
-      "position": [460, 300]
+      "position": [
+        880,
+        300
+      ]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://vididown.com/api/v1/extract",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ url: $json.video_url, include_transcript: true, include_teardown: false }) }}"
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": []
+        },
+        "options": {}
       },
-      "id": "vididown-extract",
-      "name": "VidiDown Extract Transcript",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [700, 300]
+      "id": "write",
+      "name": "Write to the sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        300
+      ]
     }
   ],
   "connections": {
-    "Manual Trigger": { "main": [[{ "node": "Set Video URL", "type": "main", "index": 0 }]] },
-    "Set Video URL": { "main": [[{ "node": "VidiDown Extract Transcript", "type": "main", "index": 0 }]] }
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read links": {
+      "main": [
+        [
+          {
+            "node": "Only new links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only new links": {
+      "main": [
+        [
+          {
+            "node": "Get transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get transcript": {
+      "main": [
+        [
+          {
+            "node": "Build the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the row": {
+      "main": [
+        [
+          {
+            "node": "Write to the sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
   }
 }

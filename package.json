@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-vididown",
-  "version": "1.1.0",
-  "description": "n8n community node for VidiDown AI Studio: transcripts (incl. Darija & Arabizi), Video-to-Notes (Chapters & Flashcards), OCR, FFmpeg edit telemetry, Meta Ad teardowns, async webhooks, and direct media URLs.",
+  "version": "1.2.0",
+  "description": "n8n community node for VidiDown: transcripts, notes, on-screen text and video teardowns from public Instagram, TikTok, Facebook, X and YouTube links",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -9,16 +9,18 @@
     "instagram",
     "tiktok",
     "facebook",
+    "youtube",
     "meta-ad-library",
     "transcript",
+    "transcription",
+    "ocr",
     "darija",
-    "arabizi",
     "video-to-notes",
     "video-teardown"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/itsyns/n8n-nodes-vididown.git"
+    "url": "git+https://github.com/itsyns/n8n-nodes-vididown.git"
   },
   "license": "MIT",
   "homepage": "https://vididown.com/api-docs",
@@ -28,8 +30,12 @@
   },
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc",
-    "lint": "tsc --noEmit"
+    "build": "n8n-node build",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease"
   },
   "files": [
     "dist",
@@ -37,6 +43,7 @@
   ],
   "n8n": {
     "n8nNodesApiVersion": 1,
+    "strict": true,
     "credentials": [
       "dist/credentials/VidiDownApi.credentials.js"
     ],
@@ -45,7 +52,16 @@
     ]
   },
   "devDependencies": {
-    "n8n-workflow": "^1.80.0",
-    "typescript": "^5.6.0"
+    "@n8n/node-cli": "1.7.4",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "bugs": {
+    "url": "https://github.com/itsyns/n8n-nodes-vididown/issues"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
   }
 }

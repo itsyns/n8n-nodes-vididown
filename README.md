@@ -1,36 +1,73 @@
 # n8n-nodes-vididown
 
-Official n8n community node and ready-to-import workflow templates for **VidiDown AI Studio** (<https://vididown.com/api-docs>).
+An [n8n](https://n8n.io) community node for [VidiDown](https://vididown.com). Give it a public video link and get back the transcript, structured notes, the text shown on screen, or a full breakdown of the video.
 
-Extract clean transcripts (TXT/SRT/Short-SRT/VTT/CSV), post metadata (`caption`, `#hashtags`, uploader, views, likes), **Video-to-Notes** (timestamped `chapters` & `flashcards` in Notion/Obsidian Markdown), burned-in on-screen text (OCR), FFmpeg scene-cut & audio telemetry, multimodal Video Teardowns, and optional Swipe Vault archives from:
-- Instagram Reels, video posts & carousels
-- TikTok videos, photo slideshows & short share links
-- Facebook videos, Reels & **Meta Ad Library** (`facebook.com/ads/library/?id=...`)
-- X (Twitter) videos & completed broadcasts
-- YouTube (public caption transcripts & structured notes only, `include_teardown: false`)
-- Direct HTTPS media URLs (`.mp4`, `.mov`, `.webm`, `.mp3`, `.wav`, `.m4a`)
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Example workflows](#example-workflows) · [Limits](#limits) · [Resources](#resources)
 
-### What's New in v1.1.0
-- **Extract Notes operation:** returns structured Markdown notes, timestamped `chapters`, and study `flashcards`.
-- **Moroccan Darija & 12 Arabic dialect hints + Arabizi toggle:** pass `language="ar-MA"` / `"ar-MA-latn"` / `"ar-DZ"` / `"ar-TN"` / `"ar-EG"` / `"ar-AE"` / `"ar-LB"` / `"ar-MSA"` and optional `script: "arabic" | "arabizi"`.
-- **Async callback webhooks (`webhookUrl`):** returns `202 Accepted` and POSTs the signed JSON result with `X-VidiDown-Signature: sha256=...`.
-- **Direct media URLs:** pass any public HTTPS `.mp4`, `.mp3`, or `.wav` URL directly.
+## Installation
 
-*Note: `saveVault` is optional and requires Swipe Vault storage to be enabled on the server.*
+In n8n, open **Settings > Community nodes > Install**, enter `n8n-nodes-vididown` and confirm. n8n's guide: [Install community nodes](https://docs.n8n.io/integrations/community-nodes/installation/).
 
-## Setup
+## Credentials
 
-1. Create an account at <https://vididown.com/account>, activate a paid plan (\$5 Starter Pack, \$9.99/mo Pro, or \$29/mo Builder — sign-up credits are for web tools only), and mint an API key (`vd_live_...`).
-2. Either build and install `n8n-nodes-vididown` as a community node, OR import any template in `workflows/` directly using n8n's built-in HTTP Request node with Header Auth (`Authorization: Bearer vd_live_...`).
+1. Create an account at <https://vididown.com/account>.
+2. The API needs a paid plan: the $5 Starter Pack (150 credits that do not expire), Pro or Builder. See [pricing](https://vididown.com/pricing). The free sign-up credits work on the website only.
+3. Create an API key on the account page. It starts with `vd_live_`.
+4. In n8n, add a **VidiDown API** credential and paste the key. n8n tests it when you save.
 
-## Ready-to-Import Workflows
+## Operations
 
-- `workflows/ig-reels-to-sheets.json` — Extract spoken transcripts from Reels/TikToks
-- `workflows/competitor-teardown-to-notion.json` — Webhook → Full AI Video Teardown + OCR Markdown brief
-- `workflows/meta-ad-library-to-vault.json` — Meta Ad Library URL → Teardown → Optional Swipe Vault share link
+| Operation | What you get | Credits on the Starter Pack |
+|---|---|---|
+| **Extract Transcript** | `transcript.txt`, timed segments and subtitles, and the post details in `post_meta` where the platform gives them | From 1, by length and language |
+| **Extract Notes** | `markdown_note`, `notes` with chapters and flashcards, and `on_screen_text` | 1 |
+| **Tear Down Video** | `teardown` (hook, shots, rewrites), `telemetry` (cuts, pace, loudness), `transcript` and `markdown_brief` | 3 |
+| **Save to Swipe Vault** | A permanent copy of a video that an earlier step prepared, with a share link in `item.share_url` | None |
+| **Get Usage** | The active plan and the credits left | None |
 
-## Links
-- REST API docs: <https://vididown.com/api-docs>
-- Hosted MCP server: <https://vididown.com/mcp-server>
-- Darija & Arabizi Studio: <https://vididown.com/darija-video-transcript-generator>
-- Output examples: <https://vididown.com/examples>
+Optional settings, under **Additional Fields**:
+
+- **Language:** the language spoken in the video. Arabic dialects have their own codes, such as `ar-MA` for Moroccan Darija and `ar-EG` for Egyptian.
+- **Arabic Script:** write Arabic speech in Arabic letters or in Latin letters (Arabizi).
+- **Notes Focus:** what the notes should concentrate on, such as `recipe and shopping list`.
+- **Webhook URL:** for long videos. The node returns at once, and VidiDown sends the result to this address, signed in the `X-VidiDown-Signature` header.
+
+The node also works as a tool for n8n's **AI Agent**.
+
+## Supported links
+
+- Instagram Reels, video posts and carousels
+- TikTok videos and photo slideshows
+- Facebook videos, Reels and Meta Ad Library ads
+- X videos
+- YouTube: transcripts and notes from public captions only
+- Direct HTTPS links to a media file, such as `.mp4`, `.mp3` or `.wav`
+
+## Example workflows
+
+Import a file from [`workflows/`](https://github.com/itsyns/n8n-nodes-vididown/tree/main/workflows) into n8n. Each one has setup notes on the canvas.
+
+- `ig-reels-to-sheets.json`: transcribe a Google Sheet of video links and write each transcript to its row.
+- `competitor-teardown-to-notion.json`: send a video link to a webhook and get the brief as a Notion page.
+- `meta-ad-library-to-vault.json`: send a Meta Ad Library link and keep the ad, with its breakdown, in your Swipe Vault.
+
+## Limits
+
+- Public posts only. Private accounts, Stories and videos that are still live do not work.
+- A `download_url` in a result works for 10 minutes, and a prepared job for 30 minutes.
+- VidiDown is independent. It is not affiliated with Instagram, TikTok, Facebook, Meta, X or YouTube. Use it for content you have the right to use.
+
+## Compatibility
+
+Built and checked with n8n's node tools 1.7 and loaded with n8n 2.50's node loader. It has no runtime dependencies.
+
+## Resources
+
+- [VidiDown API reference](https://vididown.com/api-docs)
+- [VidiDown MCP server](https://vididown.com/mcp-server)
+- [Output examples](https://vididown.com/examples)
+- [Changelog](https://github.com/itsyns/n8n-nodes-vididown/blob/main/CHANGELOG.md)
+
+## License
+
+[MIT](LICENSE)
