@@ -11,7 +11,7 @@ In n8n, open **Settings > Community nodes > Install**, enter `n8n-nodes-vididown
 ## Credentials
 
 1. Create an account at <https://vididown.com/account>.
-2. The API needs a paid plan: the $5 Starter Pack (100 credits that do not expire), Pro or Builder. See [pricing](https://vididown.com/pricing). The free sign-up credits work on the website only.
+2. The API needs a paid plan: the $5 Starter Pack (150 credits that do not expire), Pro or Builder. See [pricing](https://vididown.com/pricing). The free sign-up credits work on the website only.
 3. Create an API key on the account page. It starts with `vd_live_`.
 4. In n8n, add a **VidiDown API** credential and paste the key. n8n tests it when you save.
 
